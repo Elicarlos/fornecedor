@@ -1,0 +1,38 @@
+# Byte-compiled / optimized / compiled files
+__pycache__/
+*.pyc
+*.pyd
+*.pyo
+
+# Virtual environment
+.venv/
+env/
+venv/
+
+# Editor-specific files
+.vscode/
+.idea/
+
+# Operating System files
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+*.tmp
+tmp/
+
+# Database files
+*.db
+*.sqlite
+data.sqlite3
+
+# Environment variables
+.env
+
+# Uploaded files (if applicable)
+media/
+uploads/
+
+# Test-related files (if applicable)
+.pytest_cache/
