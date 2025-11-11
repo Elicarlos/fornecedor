@@ -10,7 +10,8 @@ class CadastrUsuarioPasso1(BaseModel):
 
     @validator('nome_completo')
     def validate_nome_completo(cls, v):
-        if not v or len(str.strip()) < 3:
+        
+        if not v or len(v.strip()) < 3:
             raise ValueError("Nome completo deve ter pelo memos 3 caracteres")
         return v.strip()
     
@@ -20,7 +21,7 @@ class CadastroUsuarioPasso2(BaseModel):
     cpf: str
     telefone: str
     foto: Optional[str] = None
-    senha = str
+    senha: str
 
     @validator('cpf')
     def validate_cpf(cls, v):
@@ -50,7 +51,7 @@ class EmailConfirmacao(BaseModel):
     email: EmailStr
 
 class CadastroUsuarioReponse(BaseModel):
-    messagem: str
+    mensagem: str
     email: str
 
 class UsurarioRespose(BaseModel):

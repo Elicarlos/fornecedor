@@ -16,11 +16,12 @@ from app.schemas import (
     EmailConfirmacao,
     CadastroUsuarioReponse
 )
+from app.core.config import get_settings
+
+setting = get_settings()
 
 
 router = APIRouter()
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
 
 def get_db():
     db = Session()
@@ -55,9 +56,8 @@ def envio_email_con_confirma(email: str, token: str):
     # )
     # sg.send(message)
 
-
 @router.post("/cadastro-passo1", 
-response_model=UsurarioRespose,
+response_model=CadastroUsuarioReponse,
 status_code=status.HTTP_201_CREATED
 )
 async def cadastro_passo1(user_data: CadastrUsuarioPasso1, db: Session = Depends(get_db)):
@@ -65,7 +65,7 @@ async def cadastro_passo1(user_data: CadastrUsuarioPasso1, db: Session = Depends
         Dispara email de confirmacao    
     """
 
-    usuario_exitente = db.query(UserModel).filter(UserModel.email == user_data.email).filter()
+    usuario_exitente = db.query(UserModel).filter(UserModel.email == user_data.email).first()
 
     if usuario_exitente:
         raise HTTPException (
@@ -77,19 +77,19 @@ async def cadastro_passo1(user_data: CadastrUsuarioPasso1, db: Session = Depends
     novo_usuario = UserModel(
         nome_completo = user_data.nome_completo,
         email=user_data.email,
-        emaiL_verificado = False,
+        email_verificado = False,
         ativo = False
     )
 
-    db.commit(novo_usuario)
+    db.add(novo_usuario)
     db.commit()
     db.refresh(novo_usuario)
 
     token = generate_confirmation_token()
     expira_em = datetime.utcnow() + timedelta(hours=24)
 
-    confirmacao_email = EmailConfirmacao(
-        email=novo_usuario.email,
+    confirmacao_email = TokenDeConfirmacaoEmail(
+        user_id=novo_usuario.id,
         token=token,
         expira_em=expira_em
     )
@@ -99,13 +99,12 @@ async def cadastro_passo1(user_data: CadastrUsuarioPasso1, db: Session = Depends
 
     envio_email_con_confirma(user_data.email, token)
 
-    return UsurarioRespose(
-        mesangem="Cadastro iniciado! Verifique seu email para confirmar o seu cadastro.",
+    return CadastroUsuarioReponse(
+        mensagem="Cadastro iniciado! Verifique seu email para confirmar o seu cadastro.",
         email=user_data.email
     )
 
-
-@router.post("confirmar-email", status_code=status.HTTP_200_OK)
+@router.post("/confirmar-email", status_code=status.HTTP_200_OK)
 async def confirmar_email(email: EmailConfirmacao, db: Session = Depends(get_db)):
     """ Confirma email do usuario por meio do token recebido por email """
 
@@ -146,11 +145,11 @@ async def confirmar_email(email: EmailConfirmacao, db: Session = Depends(get_db)
 
     }
 
-@router.post(f"/cadatro-passo2/{usuario_id}", response_model=UsurarioRespose, status_code=status.HTTP_200_OK)
+@router.post("/cadatro-passo2/{usuario_id}", response_model=UsurarioRespose, status_code=status.HTTP_200_OK)
 async def cadastro_passo2(usuario_id: int, user_data: CadastroUsuarioPasso2, db: Session = Depends(get_db)):
     """ Segunda etapa do cadastro: CPF, telefone e foto """
 
-    usuario = db.query(UserModel).filter(UserModel.id == user_data.id).first()
+    usuario = db.query(UserModel).filter(UserModel.id == usuario_id).first()
 
     if not usuario:
         raise HTTPException(
@@ -158,7 +157,7 @@ async def cadastro_passo2(usuario_id: int, user_data: CadastroUsuarioPasso2, db:
             detail="Usuario nao encontrado"
         )
 
-    if not usuario.email_verificado:
+    if not usuario.email_varificado:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Email nao confirmado"
@@ -197,6 +196,7 @@ async def cadastro_passo2(usuario_id: int, user_data: CadastroUsuarioPasso2, db:
         id=usuario.id,
         nome_completo=usuario.nome_completo,
         email=usuario.email,
+        email_verificado=usuario.email_verificado, 
         ativo=usuario.ativo,
         criado_em=usuario.criado_em
     )
